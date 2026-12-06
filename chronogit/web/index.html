@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoGit — Living Codebase City</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="city-canvas"></canvas>
+
+    <!-- Top Command Header -->
+    <header class="hud-top glass-panel">
+      <div class="brand">
+        <div class="brand-orb"></div>
+        <div>
+          <div class="brand-title">CHRONOGIT <span class="badge-live" id="mode-badge">STUDIO</span></div>
+          <div class="repo-meta" id="repo-meta">Loading repository...</div>
+        </div>
+      </div>
+
+      <div class="repo-loader" id="repo-loader">
+        <select id="nearby-select" title="Quick switch nearby Git repo">
+          <option value="">Nearby repos...</option>
+        </select>
+        <input id="repo-path-input" type="text" placeholder="Enter local Git repo path..." spellcheck="false" />
+        <button id="load-repo-btn" class="btn btn-primary">Analyze</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="lens-group" role="group" aria-label="City color lens">
+          <button class="lens-btn active" data-lens="language">Stack</button>
+          <button class="lens-btn" data-lens="hotspot">Hotspots</button>
+          <button class="lens-btn" data-lens="author">Authors</button>
+          <button class="lens-btn" data-lens="recency">Recency</button>
+        </div>
+        <button id="rotate-left-btn" class="btn btn-icon" title="Rotate City Left (Q)">⟲</button>
+        <button id="rotate-right-btn" class="btn btn-icon" title="Rotate City Right (E)">⟳</button>
+        <button id="reset-cam-btn" class="btn btn-icon" title="Reset Camera (R)">⌖</button>
+        <button id="export-btn" class="btn btn-accent" title="Export standalone interactive HTML">Export HTML</button>
+        <button id="toggle-drawer-btn" class="btn btn-icon" title="Toggle Telemetry Drawer">☰</button>
+      </div>
+    </header>
+
+    <!-- Hover Tooltip -->
+    <div id="hover-tooltip" class="glass-panel hidden"></div>
+
+    <!-- Right Telemetry & Inspector Drawer -->
+    <aside id="telemetry-drawer" class="hud-right glass-panel">
+      <div class="drawer-tabs">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="hotspots">Hotspots</button>
+        <button class="tab-btn" data-tab="inspector">Building</button>
+        <button class="tab-btn" data-tab="authors">Crew</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Overview Tab -->
+        <section class="tab-pane active" id="tab-overview">
+          <div class="health-card">
+            <div class="health-ring-wrap">
+              <svg viewBox="0 0 80 80" class="health-ring">
+                <circle cx="40" cy="40" r="33" class="ring-bg"></circle>
+                <circle cx="40" cy="40" r="33" class="ring-fg" id="health-circle"></circle>
+              </svg>
+              <div class="health-value" id="health-score">--</div>
+            </div>
+            <div class="health-details">
+              <div class="section-label">ARCHITECTURE HEALTH</div>
+              <div class="stat-line"><span>Bus Factor</span><strong id="stat-bus">-</strong></div>
+              <div class="stat-line"><span>Active Files</span><strong id="stat-files">-</strong></div>
+              <div class="stat-line"><span>Net LOC</span><strong id="stat-loc">-</strong></div>
+              <div class="stat-line"><span>Test / Docs</span><strong id="stat-tests-docs">-</strong></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box"><span class="kpi-label">Commits</span><strong id="kpi-commits">0</strong></div>
+            <div class="kpi-box"><span class="kpi-label">Span</span><strong id="kpi-span">0d</strong></div>
+            <div class="kpi-box"><span class="kpi-label">+Added</span><strong class="pos" id="kpi-ins">0</strong></div>
+            <div class="kpi-box"><span class="kpi-label">-Deleted</span><strong class="neg" id="kpi-del">0</strong></div>
+          </div>
+
+          <div class="panel-block">
+            <div class="section-label">TECH STACK SKYLINE</div>
+            <div id="language-bars" class="bar-list"></div>
+          </div>
+
+          <div class="panel-block">
+            <div class="section-label">COMMIT RHYTHM (UTC HOUR)</div>
+            <div id="rhythm-chart" class="rhythm-chart"></div>
+          </div>
+        </section>
+
+        <!-- Hotspots Tab -->
+        <section class="tab-pane" id="tab-hotspots">
+          <div class="section-label">CHURN × FREQUENCY HOTSPOTS</div>
+          <p class="muted-hint">Click any tower to fly the camera and reveal co-change skybridges.</p>
+          <div id="hotspot-list" class="ranked-list"></div>
+        </section>
+
+        <!-- Building Inspector Tab -->
+        <section class="tab-pane" id="tab-inspector">
+          <div id="inspector-empty" class="empty-state">
+            Click any building in the 2.5D city to inspect its evolutionary history, churn intensity, primary architect, and coupled files.
+          </div>
+          <div id="inspector-content" class="hidden">
+            <div class="inspector-header">
+              <span class="lang-pill" id="insp-lang">Python</span>
+              <span class="cat-pill" id="insp-cat">source</span>
+            </div>
+            <h3 id="insp-name">file.py</h3>
+            <div class="insp-path" id="insp-path">src/file.py</div>
+
+            <div class="kpi-grid">
+              <div class="kpi-box"><span class="kpi-label">Current LOC</span><strong id="insp-loc">0</strong></div>
+              <div class="kpi-box"><span class="kpi-label">Peak LOC</span><strong id="insp-peak">0</strong></div>
+              <div class="kpi-box"><span class="kpi-label">Total Churn</span><strong id="insp-churn">0</strong></div>
+              <div class="kpi-box"><span class="kpi-label">Touches</span><strong id="insp-touches">0</strong></div>
+            </div>
+
+            <div class="stat-line"><span>Hotspot Score</span><strong id="insp-hotspot">0</strong></div>
+            <div class="stat-line"><span>Primary Architect</span><strong id="insp-author">-</strong></div>
+
+            <div class="panel-block">
+              <div class="section-label">CO-CHANGE SKYBRIDGES</div>
+              <div id="insp-couplings" class="ranked-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Contributors Tab -->
+        <section class="tab-pane" id="tab-authors">
+          <div class="section-label">CONTRIBUTOR CONSTELLATION</div>
+          <div id="author-list" class="ranked-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Bottom Time-Travel Playback Dock -->
+    <footer class="hud-bottom glass-panel">
+      <div class="commit-card">
+        <div class="commit-top">
+          <span class="commit-hash" id="commit-hash">-------</span>
+          <span class="commit-author-dot" id="commit-author-dot"></span>
+          <span class="commit-author" id="commit-author">No commits</span>
+          <span class="commit-date" id="commit-date"></span>
+          <span class="commit-delta">
+            <span class="pos" id="commit-ins">+0</span>
+            <span class="neg" id="commit-del">-0</span>
+          </span>
+        </div>
+        <div class="commit-subject" id="commit-subject">Waiting for repository data...</div>
+      </div>
+
+      <div class="transport-row">
+        <div class="transport-buttons">
+          <button id="btn-start" class="btn btn-icon" title="Jump to Genesis (Home)">⏮</button>
+          <button id="btn-prev" class="btn btn-icon" title="Previous Commit (Left Arrow)">◀</button>
+          <button id="btn-play" class="btn btn-primary play-btn" title="Play / Pause Time-Travel (Space)">▶ Play</button>
+          <button id="btn-next" class="btn btn-icon" title="Next Commit (Right Arrow)">▶</button>
+          <button id="btn-end" class="btn btn-icon" title="Jump to HEAD (End)">⏭</button>
+          <button id="btn-speed" class="btn btn-ghost" title="Playback Speed">2x</button>
+        </div>
+        <div class="scrubber-wrap">
+          <input id="commit-slider" type="range" min="0" max="0" value="0" />
+          <span class="commit-counter" id="commit-counter">0 / 0</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Loading / Error Banner -->
+    <div id="status-toast" class="glass-panel hidden"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
