@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chronogit"
+version = "1.0.0"
+description = "Interactive 2.5D Living City & Time-Travel Visualizer for Git Repositories"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Sudhanshu Sharma" }]
+keywords = ["git", "visualization", "software-architecture", "code-city", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Version Control :: Git",
+]
+
+[project.scripts]
+chronogit = "chronogit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["chronogit*"]
+
+[tool.setuptools.package-data]
+chronogit = ["web/*"]
